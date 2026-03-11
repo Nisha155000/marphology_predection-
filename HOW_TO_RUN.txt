@@ -1,0 +1,26 @@
+═══════════════════════════════════════════
+  GreenLeaf AI – Run Instructions
+═══════════════════════════════════════════
+
+1. Extract greenleaf_ai.zip
+
+2. Install dependencies:
+   pip install -r requirements.txt
+
+3. Run the server:
+   python app.py
+
+4. Open browser:
+   http://localhost:5000
+
+5. Upload any park/vegetation photo and click "Analyze Image"
+
+Controls:
+  • Kernel Size slider  → adjusts morphological SE size
+  • Export CSV button   → downloads full patch analysis report
+
+Folder structure after extraction:
+  app.py                ← Flask server
+  templates/index.html  ← Full dashboard UI
+  processing/           ← CV pipeline modules
+  static/uploads/       ← temp storage (auto-created)

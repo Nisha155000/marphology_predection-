@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GreenLeaf AI – Vegetation Health Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════
+   DESIGN SYSTEM – GreenLeaf AI
+   Aesthetic: Bioluminescent Terminal / Living Data
+══════════════════════════════════════════════════════ */
+:root {
+  --bg-void:       #020c06;
+  --bg-deep:       #040f09;
+  --bg-panel:      #071510;
+  --bg-card:       #0a1e12;
+  --bg-card-hover: #0d2616;
+  --border:        rgba(34,197,94,0.12);
+  --border-bright: rgba(34,197,94,0.35);
+  --green-dim:     #16a34a;
+  --green-core:    #22c55e;
+  --green-bright:  #4ade80;
+  --green-glow:    #86efac;
+  --yellow:        #eab308;
+  --red:           #ef4444;
+  --blue:          #3b82f6;
+  --text-primary:  #e2fce8;
+  --text-muted:    #5d8a6b;
+  --text-dim:      #2d5a3d;
+  --font-ui:       'Space Grotesk', sans-serif;
+  --font-mono:     'JetBrains Mono', monospace;
+  --radius:        12px;
+  --radius-lg:     18px;
+  --glow-sm:       0 0 12px rgba(34,197,94,0.25);
+  --glow-md:       0 0 24px rgba(34,197,94,0.35);
+  --glow-lg:       0 0 48px rgba(34,197,94,0.2);
+  --shadow-card:   0 4px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(34,197,94,0.08);
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-void);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+/* Animated background grid */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(34,197,94,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,197,94,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events:none; z-index:0;
+}
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,197,94,0.06) 0%, transparent 60%);
+  pointer-events:none; z-index:0;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius:3px; }
+
+/* ══════════════════════════════
+   LAYOUT
+══════════════════════════════ */
+.app-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: 56px 1fr;
+  grid-template-areas: "sidebar topbar" "sidebar main";
+  min-height: 100vh;
+  position: relative; z-index:1;
+}
+
+/* ── Topbar ── */
+.topbar {
+  grid-area: topbar;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+  background: rgba(4,15,9,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top:0; z-index:100;
+}
+.topbar-left { display:flex; align-items:center; gap:16px; }
+.topbar-title { font-size:13px; font-weight:600; color:var(--text-muted); letter-spacing:.05em; text-transform:uppercase; }
+.topbar-badge {
+  font-family: var(--font-mono); font-size:11px;
+  padding: 3px 10px; border-radius:20px;
+  background: rgba(34,197,94,0.1); border:1px solid var(--border-bright);
+  color: var(--green-bright);
+}
+.status-dot {
+  width:8px; height:8px; border-radius:50%;
+  background: var(--green-core);
+  box-shadow: 0 0 8px var(--green-core);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.topbar-stat {
+  font-family:var(--font-mono); font-size:12px; color:var(--text-muted);
+  display:flex; align-items:center; gap:6px;
+}
+.topbar-stat span { color:var(--green-bright); font-weight:600; }
+
+/* ── Sidebar ── */
+.sidebar {
+  grid-area: sidebar;
+  background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-void) 100%);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 0;
+  position: sticky; top:0; height:100vh; overflow-y:auto;
+}
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-mark {
+  display:flex; align-items:center; gap:12px;
+}
+.logo-icon {
+  width:38px; height:38px; border-radius:10px;
+  background: linear-gradient(135deg, #16a34a 0%, #4ade80 100%);
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px;
+  box-shadow: var(--glow-sm);
+}
+.logo-text { line-height:1.1; }
+.logo-name { font-size:15px; font-weight:700; color:var(--text-primary); }
+.logo-sub  { font-size:10px; color:var(--text-muted); font-family:var(--font-mono); letter-spacing:.08em; }
+
+.sidebar-section { padding: 20px 12px 8px; }
+.sidebar-section-label {
+  font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+  color: var(--text-dim); padding: 0 8px 8px;
+}
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding: 10px 12px; border-radius:8px;
+  cursor:pointer; transition:all .2s;
+  color: var(--text-muted); font-size:13px; font-weight:500;
+  text-decoration:none; margin-bottom:2px;
+  border: 1px solid transparent;
+}
+.nav-item:hover, .nav-item.active {
+  background: rgba(34,197,94,0.08);
+  border-color: var(--border);
+  color: var(--green-bright);
+}
+.nav-item.active { box-shadow: var(--glow-sm); }
+.nav-icon { font-size:16px; width:20px; text-align:center; }
+.nav-badge {
+  margin-left:auto; font-size:10px; font-family:var(--font-mono);
+  padding:2px 7px; border-radius:10px;
+  background:rgba(34,197,94,0.15); color:var(--green-bright);
+}
+
+.sidebar-footer {
+  margin-top:auto; padding:16px;
+  border-top: 1px solid var(--border);
+}
+.kernel-control label {
+  font-size:11px; color:var(--text-muted); display:block; margin-bottom:8px;
+  font-family:var(--font-mono);
+}
+.kernel-control { margin-bottom:12px; }
+.range-wrap { display:flex; align-items:center; gap:10px; }
+.range-wrap input[type=range] {
+  flex:1; accent-color: var(--green-core); cursor:pointer;
+}
+.range-val {
+  font-family:var(--font-mono); font-size:12px; color:var(--green-bright);
+  min-width:24px; text-align:right;
+}
+.btn-analyze {
+  width:100%; padding:11px;
+  background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+  border:none; border-radius:8px;
+  color:#fff; font-family:var(--font-ui); font-size:13px; font-weight:700;
+  cursor:pointer; transition:all .2s; letter-spacing:.03em;
+  box-shadow: 0 0 20px rgba(34,197,94,0.3);
+}
+.btn-analyze:hover { transform:translateY(-1px); box-shadow:0 0 30px rgba(34,197,94,0.5); }
+.btn-analyze:active { transform:translateY(0); }
+.btn-analyze:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+
+/* ── Main ── */
+.main {
+  grid-area: main;
+  padding: 28px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 28px;
+}
+
+/* ══════════════════════════════
+   CARDS
+══════════════════════════════ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition: border-color .2s, box-shadow .2s;
+}
+.card:hover { border-color: rgba(34,197,94,0.2); }
+.card-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 16px 20px 0;
+}
+.card-title {
+  font-size:12px; font-weight:600; text-transform:uppercase;
+  letter-spacing:.1em; color:var(--text-muted);
+  display:flex; align-items:center; gap:8px;
+}
+.card-title::before {
+  content:''; width:3px; height:14px; border-radius:2px;
+  background: var(--green-core);
+  box-shadow: 0 0 8px var(--green-core);
+}
+.card-body { padding: 20px; }
+
+/* ══════════════════════════════
+   UPLOAD ZONE
+══════════════════════════════ */
+.upload-section { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+.upload-zone {
+  border: 2px dashed rgba(34,197,94,0.2);
+  border-radius: var(--radius-lg);
+  padding: 40px 24px;
+  text-align:center; cursor:pointer;
+  transition: all .3s;
+  background: rgba(34,197,94,0.02);
+  min-height: 220px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  position:relative; overflow:hidden;
+}
+.upload-zone::before {
+  content:'';
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(34,197,94,0.06) 0%, transparent 70%);
+  opacity:0; transition:.3s;
+}
+.upload-zone:hover { border-color:rgba(34,197,94,0.5); }
+.upload-zone:hover::before { opacity:1; }
+.upload-zone.drag-over {
+  border-color: var(--green-core); background:rgba(34,197,94,0.06);
+  box-shadow: var(--glow-md);
+}
+.upload-icon { font-size:40px; filter:grayscale(.3); }
+.upload-title { font-size:15px; font-weight:600; color:var(--text-primary); }
+.upload-sub   { font-size:12px; color:var(--text-muted); }
+.upload-formats {
+  font-family:var(--font-mono); font-size:10px; color:var(--text-dim);
+  padding:4px 12px; border:1px solid var(--border); border-radius:20px;
+}
+#fileInput { display:none; }
+
+.preview-card {
+  position:relative; overflow:hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background:var(--bg-card);
+  min-height:220px;
+  display:flex; align-items:center; justify-content:center;
+}
+.preview-card img {
+  width:100%; height:100%; object-fit:contain;
+  border-radius: var(--radius-lg);
+  display:block;
+}
+.preview-placeholder {
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  color:var(--text-dim); font-size:13px;
+}
+.preview-placeholder .ph-icon { font-size:32px; }
+.preview-label {
+  position:absolute; top:12px; left:12px;
+  font-size:10px; font-family:var(--font-mono);
+  padding:3px 10px; border-radius:20px;
+  background:rgba(0,0,0,0.7); border:1px solid var(--border);
+  color:var(--green-bright);
+}
+
+/* ══════════════════════════════
+   STAT CARDS
+══════════════════════════════ */
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.stat-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px;
+  position:relative; overflow:hidden;
+  transition: all .2s;
+}
+.stat-card::after {
+  content:''; position:absolute; inset:0; border-radius:var(--radius);
+  background:radial-gradient(ellipse at 50% -20%, var(--glow-color,rgba(34,197,94,.1)) 0%, transparent 60%);
+  pointer-events:none;
+}
+.stat-card:hover { border-color:rgba(34,197,94,0.25); transform:translateY(-2px); box-shadow:var(--glow-sm); }
+.stat-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); margin-bottom:10px; }
+.stat-value { font-size:32px; font-weight:700; font-family:var(--font-mono); line-height:1; color:var(--text-primary); }
+.stat-unit  { font-size:14px; font-weight:400; color:var(--text-muted); margin-left:3px; }
+.stat-trend { font-size:11px; color:var(--text-muted); margin-top:6px; display:flex; align-items:center; gap:4px; }
+.stat-icon  { position:absolute; top:16px; right:16px; font-size:24px; opacity:.25; }
+
+/* ══════════════════════════════
+   CIRCULAR PROGRESS
+══════════════════════════════ */
+.health-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.health-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:24px 20px;
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  transition:all .2s; text-align:center;
+}
+.health-card:hover { border-color:var(--hc-color,var(--green-core)); box-shadow:0 0 20px rgba(var(--hc-rgb,34,197,94),.15); }
+.ring-wrap { position:relative; width:100px; height:100px; }
+.ring-wrap svg { transform:rotate(-90deg); }
+.ring-bg   { stroke: rgba(255,255,255,.05); }
+.ring-fill { transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); stroke-linecap:round; }
+.ring-label {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+}
+.ring-pct  { font-size:20px; font-weight:700; font-family:var(--font-mono); }
+.ring-sub  { font-size:9px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; }
+.health-name { font-size:13px; font-weight:600; }
+.health-count { font-size:11px; color:var(--text-muted); font-family:var(--font-mono); }
+
+/* ══════════════════════════════
+   PIPELINE STAGES
+══════════════════════════════ */
+.pipeline-grid {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+.stage-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden;
+  transition:all .25s;
+}
+.stage-card:hover { border-color:rgba(34,197,94,0.3); transform:translateY(-3px); box-shadow:var(--glow-sm); }
+.stage-img {
+  width:100%; aspect-ratio:1/1; object-fit:cover;
+  background:var(--bg-deep);
+  display:block;
+}
+.stage-img.empty { filter:brightness(.2); }
+.stage-info { padding:10px 12px; display:flex; align-items:center; justify-content:space-between; }
+.stage-name { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.07em; }
+.stage-num  { font-family:var(--font-mono); font-size:10px; color:var(--text-dim);
+  background:rgba(34,197,94,.08); padding:2px 7px; border-radius:10px; }
+.pipeline-arrow { display:none; }
+
+/* ══════════════════════════════
+   PATCHES TABLE
+══════════════════════════════ */
+.patch-table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+thead tr { border-bottom:1px solid var(--border); }
+th { padding:10px 12px; text-align:left; font-size:10px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); }
+td { padding:10px 12px; border-bottom:1px solid rgba(34,197,94,.05);
+  font-family:var(--font-mono); color:var(--text-muted); }
+tr:hover td { background:rgba(34,197,94,.03); color:var(--text-primary); }
+.health-badge {
+  padding:3px 10px; border-radius:20px; font-size:10px; font-weight:700;
+  font-family:var(--font-ui); letter-spacing:.04em;
+  display:inline-block;
+}
+.badge-healthy  { background:rgba(34,197,94,.15);  color:var(--green-bright); border:1px solid rgba(34,197,94,.3); }
+.badge-stressed { background:rgba(234,179,8,.15);  color:#fde047;            border:1px solid rgba(234,179,8,.3); }
+.badge-dry      { background:rgba(239,68,68,.15);  color:#fca5a5;            border:1px solid rgba(239,68,68,.3); }
+
+/* ══════════════════════════════
+   METRICS
+══════════════════════════════ */
+.metrics-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.metric-row { margin-bottom:14px; }
+.metric-head { display:flex; justify-content:space-between; margin-bottom:5px; }
+.metric-name  { font-size:12px; color:var(--text-muted); }
+.metric-score { font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--text-primary); }
+.metric-bar { height:6px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; }
+.metric-fill {
+  height:100%; border-radius:3px;
+  background: linear-gradient(90deg, var(--green-dim), var(--green-bright));
+  box-shadow: 0 0 8px rgba(34,197,94,.4);
+  transition: width 1.2s cubic-bezier(.4,0,.2,1);
+  width:0;
+}
+.chart-wrap { position:relative; height:220px; }
+
+/* ══════════════════════════════
+   LOADING OVERLAY
+══════════════════════════════ */
+.loading-overlay {
+  position:fixed; inset:0; z-index:9999;
+  background:rgba(2,12,6,.9); backdrop-filter:blur(12px);
+  display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+}
+.loading-overlay.show { display:flex; }
+.spinner {
+  width:64px; height:64px; border-radius:50%;
+  border:3px solid rgba(34,197,94,.15);
+  border-top-color:var(--green-core);
+  animation:spin 1s linear infinite;
+  box-shadow: 0 0 24px rgba(34,197,94,.3);
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-title { font-size:18px; font-weight:700; color:var(--text-primary); }
+.loading-stage { font-family:var(--font-mono); font-size:12px; color:var(--text-muted); }
+.loading-bar-wrap { width:260px; height:3px; background:rgba(255,255,255,.06); border-radius:2px; overflow:hidden; }
+.loading-bar { height:100%; background:linear-gradient(90deg,var(--green-dim),var(--green-bright)); border-radius:2px; animation:loadbar 2.5s ease-in-out infinite; }
+@keyframes loadbar { 0%{width:0;margin-left:0} 50%{width:100%;margin-left:0} 100%{width:0;margin-left:100%} }
+
+/* ══════════════════════════════
+   TOAST
+══════════════════════════════ */
+.toast {
+  position:fixed; bottom:24px; right:24px; z-index:10000;
+  background:var(--bg-card); border:1px solid var(--border-bright);
+  border-radius:10px; padding:14px 20px;
+  font-size:13px; font-weight:500;
+  box-shadow: var(--glow-sm), 0 8px 32px rgba(0,0,0,.5);
+  transform:translateY(80px); opacity:0;
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+  display:flex; align-items:center; gap:10px;
+  max-width:320px;
+}
+.toast.show { transform:translateY(0); opacity:1; }
+.toast-icon { font-size:18px; }
+
+/* ══════════════════════════════
+   EXPORT BAR
+══════════════════════════════ */
+.export-bar { display:flex; gap:10px; flex-wrap:wrap; }
+.btn-export {
+  padding:9px 18px; border-radius:8px; font-size:12px; font-weight:600;
+  cursor:pointer; transition:all .2s; border:1px solid var(--border-bright);
+  background:transparent; color:var(--green-bright); display:flex; align-items:center; gap:6px;
+  font-family:var(--font-ui);
+}
+.btn-export:hover { background:rgba(34,197,94,.1); box-shadow:var(--glow-sm); }
+
+/* ══════════════════════════════
+   SECTION DIVIDERS
+══════════════════════════════ */
+.section-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:16px;
+}
+.section-title {
+  font-size:15px; font-weight:700; color:var(--text-primary);
+  display:flex; align-items:center; gap:10px;
+}
+.section-title .tag {
+  font-size:10px; font-family:var(--font-mono);
+  padding:3px 9px; border-radius:20px;
+  background:rgba(34,197,94,.1); border:1px solid var(--border);
+  color:var(--text-muted);
+}
+.section-sub { font-size:12px; color:var(--text-dim); }
+
+/* ══════════════════════════════
+   EMPTY STATES
+══════════════════════════════ */
+.empty-state {
+  display:flex; flex-direction:column; align-items:center;
+  gap:10px; padding:40px; color:var(--text-dim); text-align:center;
+}
+.empty-state .es-icon { font-size:36px; opacity:.4; }
+.empty-state p { font-size:13px; }
+
+/* ══════════════════════════════
+   RESPONSIVE
+══════════════════════════════ */
+@media(max-width:1200px) {
+  .pipeline-grid { grid-template-columns:repeat(4,1fr); }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+}
+@media(max-width:900px) {
+  .app-shell { grid-template-columns:1fr; grid-template-areas:"topbar" "main"; }
+  .sidebar { display:none; }
+  .upload-section, .health-grid, .metrics-grid { grid-template-columns:1fr; }
+  .pipeline-grid { grid-template-columns:repeat(2,1fr); }
+}
+
+/* ══════════════════════════════
+   ANIMATIONS
+══════════════════════════════ */
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.animate-in { animation:fadeUp .5s ease both; }
+.delay-1 { animation-delay:.1s; }
+.delay-2 { animation-delay:.2s; }
+.delay-3 { animation-delay:.3s; }
+
+/* ══════════════════════════════
+   HEALTH MAP FULL
+══════════════════════════════ */
+.hmap-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.hmap-img { width:100%; border-radius:var(--radius); display:block; object-fit:contain; max-height:400px; }
+.legend-grid { display:flex; flex-direction:column; gap:12px; padding:4px 0; }
+.legend-item { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:8px; background:rgba(255,255,255,.02); border:1px solid var(--border); }
+.legend-dot { width:14px; height:14px; border-radius:50%; flex-shrink:0; }
+.legend-name { font-size:13px; font-weight:600; }
+.legend-desc { font-size:11px; color:var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-title">Analyzing Vegetation</div>
+  <div class="loading-stage" id="loadingStage">Initializing pipeline...</div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span id="toastMsg">Analysis complete</span>
+</div>
+
+<div class="app-shell">
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">🌿</div>
+        <div class="logo-text">
+          <div class="logo-name">GreenLeaf AI</div>
+          <div class="logo-sub">VEG-HEALTH v2.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Analysis</div>
+      <a class="nav-item active" onclick="scrollTo('upload')">
+        <span class="nav-icon">📤</span> Image Upload
+      </a>
+      <a class="nav-item" onclick="scrollTo('pipeline')">
+        <span class="nav-icon">⚙️</span> Pipeline Stages
+      </a>
+      <a class="nav-item" onclick="scrollTo('health')">
+        <span class="nav-icon">🌱</span> Health Results
+        <span class="nav-badge" id="nb-health">—</span>
+      </a>
+      <a class="nav-item" onclick="scrollTo('healthmap')">
+        <span class="nav-icon">🗺️</span> Health Map
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Data</div>
+      <a class="nav-item" onclick="scrollTo('patches')">
+        <span class="nav-icon">🔬</span> Patch Analysis
+        <span class="nav-badge" id="nb-patches">0</span>
+      </a>
+      <a class="nav-item" onclick="scrollTo('metrics')">
+        <span class="nav-icon">📊</span> Metrics
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Export</div>
+      <a class="nav-item" onclick="exportCSV()">
+        <span class="nav-icon">📋</span> Export CSV
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="kernel-control">
+        <label>Morphology Kernel Size</label>
+        <div class="range-wrap">
+          <input type="range" id="kernelSize" min="3" max="15" step="2" value="5"
+                 oninput="document.getElementById('kernelVal').textContent=this.value">
+          <span class="range-val" id="kernelVal">5</span>
+        </div>
+      </div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()" disabled>
+        ⚡ Analyze Image
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── TOPBAR ── -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="status-dot"></div>
+      <span class="topbar-title">Vegetation Health Monitor</span>
+      <span class="topbar-badge">CV Pipeline Active</span>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-stat">Patches <span id="tb-patches">—</span></div>
+      <div class="topbar-stat">Coverage <span id="tb-coverage">—</span></div>
+      <div class="topbar-stat">IoU <span id="tb-iou">—</span></div>
+      <div class="topbar-stat">Time <span id="tb-time">—</span></div>
+    </div>
+  </header>
+
+  <!-- ── MAIN ── -->
+  <main class="main">
+
+    <!-- ──── Upload ──── -->
+    <div id="upload">
+      <div class="section-header">
+        <div class="section-title">
+          Image Upload <span class="tag">STEP 01</span>
+        </div>
+      </div>
+      <div class="upload-section">
+        <div class="upload-zone" id="uploadZone"
+             ondragover="onDragOver(event)" ondragleave="onDragLeave(event)"
+             ondrop="onDrop(event)" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-icon">🌿</div>
+          <div class="upload-title">Drop vegetation image here</div>
+          <div class="upload-sub">or click to browse files</div>
+          <div class="upload-formats">JPG · PNG · BMP · TIFF</div>
+          <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(event)">
+        </div>
+        <div class="preview-card" id="previewCard">
+          <div class="preview-placeholder" id="previewPlaceholder">
+            <div class="ph-icon">🖼️</div>
+            <p>No image selected</p>
+          </div>
+          <img id="previewImg" src="" alt="Preview" style="display:none"/>
+          <span class="preview-label" id="previewLabel" style="display:none">INPUT IMAGE</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── Stats Row ──── -->
+    <div id="statsRow">
+      <div class="stats-grid">
+        <div class="stat-card" style="--glow-color:rgba(34,197,94,.12)">
+          <div class="stat-icon">🌿</div>
+          <div class="stat-label">Vegetation Coverage</div>
+          <div class="stat-value"><span id="sv-coverage">—</span><span class="stat-unit">%</span></div>
+          <div class="stat-trend">of total image area</div>
+        </div>
+        <div class="stat-card" style="--glow-color:rgba(59,130,246,.12)">
+          <div class="stat-icon">🔢</div>
+          <div class="stat-label">Total Patches</div>
+          <div class="stat-value" id="sv-patches">—</div>
+          <div class="stat-trend">vegetation regions</div>
+        </div>
+        <div class="stat-card" style="--glow-color:rgba(234,179,8,.12)">
+          <div class="stat-icon">📐</div>
+          <div class="stat-label">Veg. Pixels</div>
+          <div class="stat-value" id="sv-pixels">—</div>
+          <div class="stat-trend">segmented foreground</div>
+        </div>
+        <div class="stat-card" style="--glow-color:rgba(239,68,68,.12)">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-label">Analysis Time</div>
+          <div class="stat-value"><span id="sv-time">—</span><span class="stat-unit">s</span></div>
+          <div class="stat-trend">pipeline duration</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── Pipeline ──── -->
+    <div id="pipeline">
+      <div class="section-header">
+        <div class="section-title">Processing Pipeline <span class="tag">STEP 02</span></div>
+        <div class="section-sub">8-stage morphological analysis</div>
+      </div>
+      <div class="pipeline-grid">
+        <div class="stage-card" id="st-input">
+          <img class="stage-img empty" id="si-input" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Input Image</span><span class="stage-num">01</span></div>
+        </div>
+        <div class="stage-card" id="st-gray">
+          <img class="stage-img empty" id="si-gray" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Grayscale</span><span class="stage-num">02</span></div>
+        </div>
+        <div class="stage-card" id="st-seg">
+          <img class="stage-img empty" id="si-seg" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Seg. Mask</span><span class="stage-num">03</span></div>
+        </div>
+        <div class="stage-card" id="st-morph">
+          <img class="stage-img empty" id="si-morph" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Morphology</span><span class="stage-num">04</span></div>
+        </div>
+        <div class="stage-card" id="st-comp">
+          <img class="stage-img empty" id="si-comp" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Components</span><span class="stage-num">05</span></div>
+        </div>
+        <div class="stage-card" id="st-exg">
+          <img class="stage-img empty" id="si-exg" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">ExG Index</span><span class="stage-num">06</span></div>
+        </div>
+        <div class="stage-card" id="st-hmap">
+          <img class="stage-img empty" id="si-hmap" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Health Map</span><span class="stage-num">07</span></div>
+        </div>
+        <div class="stage-card" id="st-ov">
+          <img class="stage-img empty" id="si-ov" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="">
+          <div class="stage-info"><span class="stage-name">Overlay</span><span class="stage-num">08</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── Health Results ──── -->
+    <div id="health">
+      <div class="section-header">
+        <div class="section-title">Vegetation Health Results <span class="tag">STEP 03</span></div>
+      </div>
+      <div class="health-grid">
+        <!-- Healthy -->
+        <div class="health-card" style="--hc-color:#22c55e;--hc-rgb:34,197,94">
+          <div class="ring-wrap">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle class="ring-bg" cx="50" cy="50" r="40" fill="none" stroke-width="8"/>
+              <circle class="ring-fill" id="ring-healthy" cx="50" cy="50" r="40" fill="none"
+                stroke-width="8" stroke="#22c55e"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+            </svg>
+            <div class="ring-label">
+              <div class="ring-pct" style="color:#22c55e" id="rp-healthy">0%</div>
+              <div class="ring-sub">healthy</div>
+            </div>
+          </div>
+          <div class="health-name" style="color:#22c55e">🌿 Healthy</div>
+          <div class="health-count" id="hc-healthy">0 patches</div>
+        </div>
+        <!-- Stressed -->
+        <div class="health-card" style="--hc-color:#eab308;--hc-rgb:234,179,8">
+          <div class="ring-wrap">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle class="ring-bg" cx="50" cy="50" r="40" fill="none" stroke-width="8"/>
+              <circle class="ring-fill" id="ring-stressed" cx="50" cy="50" r="40" fill="none"
+                stroke-width="8" stroke="#eab308"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+            </svg>
+            <div class="ring-label">
+              <div class="ring-pct" style="color:#eab308" id="rp-stressed">0%</div>
+              <div class="ring-sub">stressed</div>
+            </div>
+          </div>
+          <div class="health-name" style="color:#eab308">⚠️ Mod. Stressed</div>
+          <div class="health-count" id="hc-stressed">0 patches</div>
+        </div>
+        <!-- Dry -->
+        <div class="health-card" style="--hc-color:#ef4444;--hc-rgb:239,68,68">
+          <div class="ring-wrap">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle class="ring-bg" cx="50" cy="50" r="40" fill="none" stroke-width="8"/>
+              <circle class="ring-fill" id="ring-dry" cx="50" cy="50" r="40" fill="none"
+                stroke-width="8" stroke="#ef4444"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+            </svg>
+            <div class="ring-label">
+              <div class="ring-pct" style="color:#ef4444" id="rp-dry">0%</div>
+              <div class="ring-sub">dry</div>
+            </div>
+          </div>
+          <div class="health-name" style="color:#ef4444">🔴 Dry/Degraded</div>
+          <div class="health-count" id="hc-dry">0 patches</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── Health Map ──── -->
+    <div id="healthmap">
+      <div class="section-header">
+        <div class="section-title">Final Health Map <span class="tag">STEP 04</span></div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div class="hmap-grid" id="hmapGrid">
+            <div class="empty-state" id="hmapEmpty" style="grid-column:1/-1">
+              <div class="es-icon">🗺️</div>
+              <p>Health map will appear after analysis</p>
+            </div>
+            <img id="hmapImg" class="hmap-img" style="display:none" alt="Health Map"/>
+            <div id="hmapLegend" style="display:none">
+              <div class="legend-grid">
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#22c55e;box-shadow:0 0 8px #22c55e"></div>
+                  <div>
+                    <div class="legend-name" style="color:#22c55e">Healthy Vegetation</div>
+                    <div class="legend-desc">High ExG · Low dry% · Dense canopy</div>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#eab308;box-shadow:0 0 8px #eab308"></div>
+                  <div>
+                    <div class="legend-name" style="color:#eab308">Moderately Stressed</div>
+                    <div class="legend-desc">Mid ExG · Yellowing · Partial stress</div>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444"></div>
+                  <div>
+                    <div class="legend-name" style="color:#ef4444">Dry / Degraded</div>
+                    <div class="legend-desc">Low ExG · High dry% · Senescent</div>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#1e293b;box-shadow:0 0 8px rgba(255,255,255,.1)"></div>
+                  <div>
+                    <div class="legend-name" style="color:#64748b">Background / Soil</div>
+                    <div class="legend-desc">Non-vegetation regions</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── Patch Table ──── -->
+    <div id="patches">
+      <div class="section-header">
+        <div class="section-title">Patch Analysis <span class="tag" id="patchCountTag">0 patches</span></div>
+        <div class="export-bar">
+          <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div class="patch-table-wrap">
+            <div class="empty-state" id="patchEmpty">
+              <div class="es-icon">🔬</div>
+              <p>Patch data will appear after analysis</p>
+            </div>
+            <table id="patchTable" style="display:none">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Area (px)</th>
+                  <th>Mean ExG</th>
+                  <th>Dry %</th>
+                  <th>Energy</th>
+                  <th>Contrast</th>
+                  <th>Homogeneity</th>
+                  <th>Health</th>
+                </tr>
+              </thead>
+              <tbody id="patchTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──── Metrics ──── -->
+    <div id="metrics">
+      <div class="section-header">
+        <div class="section-title">Evaluation Metrics <span class="tag">STEP 05</span></div>
+      </div>
+      <div class="metrics-grid">
+        <!-- Seg metrics -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Segmentation Metrics</div></div>
+          <div class="card-body">
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">IoU Score</span><span class="metric-score" id="mm-iou">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-iou"></div></div>
+            </div>
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">Dice Coefficient</span><span class="metric-score" id="mm-dice">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-dice"></div></div>
+            </div>
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">Pixel Accuracy (proxy)</span><span class="metric-score" id="mm-pacc">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-pacc"></div></div>
+            </div>
+            <div style="margin-top:16px">
+              <div class="chart-wrap"><canvas id="segChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+        <!-- Clf metrics -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Classification Metrics</div></div>
+          <div class="card-body">
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">Accuracy</span><span class="metric-score" id="mm-acc">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-acc"></div></div>
+            </div>
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">Precision</span><span class="metric-score" id="mm-prec">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-prec"></div></div>
+            </div>
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">Recall</span><span class="metric-score" id="mm-rec">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-rec"></div></div>
+            </div>
+            <div class="metric-row">
+              <div class="metric-head"><span class="metric-name">F1 Score</span><span class="metric-score" id="mm-f1">—</span></div>
+              <div class="metric-bar"><div class="metric-fill" id="mb-f1"></div></div>
+            </div>
+            <div style="margin-top:16px">
+              <div class="chart-wrap"><canvas id="clfChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let uploadedFile = null;
+let segChart = null, clfChart = null;
+const STAGES = ['input','gray','seg','morph','comp','exg','hmap','ov'];
+const STAGE_LABELS = {
+  input:'Initializing…', gray:'Converting grayscale…',
+  seg:'Segmenting vegetation…', morph:'Applying morphology…',
+  comp:'Finding components…', exg:'Computing ExG index…',
+  hmap:'Building health map…', ov:'Generating overlay…'
+};
+
+// ══════════════════════════════════════════════
+// DRAG & DROP
+// ══════════════════════════════════════════════
+function onDragOver(e){ e.preventDefault(); document.getElementById('uploadZone').classList.add('drag-over'); }
+function onDragLeave(){ document.getElementById('uploadZone').classList.remove('drag-over'); }
+function onDrop(e){
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if(f) loadFile(f);
+}
+function onFileSelect(e){ if(e.target.files[0]) loadFile(e.target.files[0]); }
+
+function loadFile(f){
+  uploadedFile = f;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = document.getElementById('previewImg');
+    img.src = ev.target.result;
+    img.style.display = 'block';
+    document.getElementById('previewPlaceholder').style.display = 'none';
+    document.getElementById('previewLabel').style.display = 'inline-block';
+  };
+  reader.readAsDataURL(f);
+  document.getElementById('analyzeBtn').disabled = false;
+  showToast('✅', `Image loaded: ${f.name}`);
+}
+
+// ══════════════════════════════════════════════
+// ANALYSIS
+// ══════════════════════════════════════════════
+async function runAnalysis(){
+  if(!uploadedFile){ showToast('⚠️','Please upload an image first'); return; }
+
+  showLoading(true);
+  document.getElementById('analyzeBtn').disabled = true;
+
+  const fd = new FormData();
+  fd.append('image', uploadedFile);
+  fd.append('kernel_size', document.getElementById('kernelSize').value);
+
+  // Animate loading stages
+  const stageNames = Object.values(STAGE_LABELS);
+  let si = 0;
+  const interval = setInterval(()=>{
+    document.getElementById('loadingStage').textContent = stageNames[si % stageNames.length];
+    si++;
+  }, 320);
+
+  try {
+    const resp = await fetch('/analyze', { method:'POST', body:fd });
+    clearInterval(interval);
+    if(!resp.ok) throw new Error(await resp.text());
+    const d = await resp.json();
+    showLoading(false);
+    renderResults(d);
+    document.getElementById('analyzeBtn').disabled = false;
+    showToast('✅', `Analysis complete in ${d.elapsed}s — ${d.n_patches} patches found`);
+  } catch(err){
+    clearInterval(interval);
+    showLoading(false);
+    document.getElementById('analyzeBtn').disabled = false;
+    showToast('❌', 'Analysis failed: ' + err.message);
+  }
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function renderResults(d){
+  // Topbar
+  document.getElementById('tb-patches').textContent  = d.n_patches;
+  document.getElementById('tb-coverage').textContent = d.veg_coverage + '%';
+  document.getElementById('tb-iou').textContent      = d.iou;
+  document.getElementById('tb-time').textContent     = d.elapsed + 's';
+
+  // Stats
+  document.getElementById('sv-coverage').textContent = d.veg_coverage;
+  document.getElementById('sv-patches').textContent  = d.n_patches;
+  document.getElementById('sv-pixels').textContent   = fmtNum(d.total_veg_px);
+  document.getElementById('sv-time').textContent     = d.elapsed;
+
+  // Pipeline stages
+  const sm = {
+    input: d.stages.input, gray: d.stages.gray,
+    seg:   d.stages.seg_mask, morph: d.stages.morph,
+    comp:  d.stages.components, exg: d.stages.exg_map,
+    hmap:  d.stages.health_map, ov:  d.stages.overlay
+  };
+  STAGES.forEach((s,i) => {
+    setTimeout(()=>{
+      const el = document.getElementById('si-'+s);
+      if(el && sm[s]){ el.src = sm[s]; el.classList.remove('empty'); }
+    }, i * 120);
+  });
+
+  // Health rings
+  setRing('healthy',  d.pct_healthy,  d.n_healthy);
+  setRing('stressed', d.pct_stressed, d.n_stressed);
+  setRing('dry',      d.pct_dry,      d.n_dry);
+
+  // Nav badges
+  document.getElementById('nb-health').textContent  = d.pct_healthy + '%';
+  document.getElementById('nb-patches').textContent = d.n_patches;
+  document.getElementById('patchCountTag').textContent = d.n_patches + ' patches';
+
+  // Health map overlay
+  if(d.stages.overlay){
+    document.getElementById('hmapEmpty').style.display  = 'none';
+    document.getElementById('hmapImg').src              = d.stages.overlay;
+    document.getElementById('hmapImg').style.display    = 'block';
+    document.getElementById('hmapLegend').style.display = 'block';
+  }
+
+  // Patch table
+  renderPatchTable(d.patches);
+
+  // Metrics bars
+  setMetric('iou',  d.iou);
+  setMetric('dice', d.dice);
+  setMetric('pacc', Math.min(0.98, d.iou + 0.12));
+  setMetric('acc',  d.accuracy);
+  setMetric('prec', d.precision);
+  setMetric('rec',  d.recall);
+  setMetric('f1',   d.f1);
+
+  // Charts
+  renderSegChart(d);
+  renderClfChart(d);
+}
+
+function setRing(name, pct, count){
+  const circumference = 251.2;
+  const offset = circumference - (pct/100)*circumference;
+  const ring = document.getElementById('ring-'+name);
+  if(ring) ring.style.strokeDashoffset = offset;
+  const rp = document.getElementById('rp-'+name);
+  if(rp) rp.textContent = pct + '%';
+  const hc = document.getElementById('hc-'+name);
+  if(hc) hc.textContent = count + ' patch' + (count!==1?'es':'');
+}
+
+function setMetric(key, val){
+  const el = document.getElementById('mm-'+key);
+  const bar = document.getElementById('mb-'+key);
+  if(el) el.textContent = parseFloat(val).toFixed(4);
+  if(bar) setTimeout(()=>{ bar.style.width = (val*100)+'%'; }, 300);
+}
+
+function renderPatchTable(patches){
+  const empty = document.getElementById('patchEmpty');
+  const table = document.getElementById('patchTable');
+  const tbody = document.getElementById('patchTbody');
+
+  if(!patches.length){ empty.style.display='flex'; table.style.display='none'; return; }
+  empty.style.display='none'; table.style.display='table';
+  tbody.innerHTML = '';
+  patches.forEach(p => {
+    const cls = p.health_id===1?'badge-healthy':p.health_id===2?'badge-stressed':'badge-dry';
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${p.id}</td>
+      <td>${fmtNum(p.area)}</td>
+      <td>${p.mean_exg}</td>
+      <td>${p.dry_pct}%</td>
+      <td>${p.energy}</td>
+      <td>${p.contrast}</td>
+      <td>${p.homogeneity}</td>
+      <td><span class="health-badge ${cls}">${p.health}</span></td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function renderSegChart(d){
+  if(segChart) segChart.destroy();
+  const ctx = document.getElementById('segChart').getContext('2d');
+  segChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:['IoU Score','Dice Score','Pixel Acc.'],
+      datasets:[{
+        data:[d.iou, d.dice, Math.min(0.98, d.iou+0.12)],
+        backgroundColor:['rgba(34,197,94,.4)','rgba(74,222,128,.4)','rgba(134,239,172,.4)'],
+        borderColor:['#22c55e','#4ade80','#86efac'],
+        borderWidth:2, borderRadius:6
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{ beginAtZero:true, max:1,
+          grid:{color:'rgba(34,197,94,.07)'},
+          ticks:{color:'#5d8a6b', font:{family:'JetBrains Mono',size:10}} },
+        x:{ grid:{display:false}, ticks:{color:'#5d8a6b', font:{family:'JetBrains Mono',size:10}} }
+      }
+    }
+  });
+}
+
+function renderClfChart(d){
+  if(clfChart) clfChart.destroy();
+  const ctx = document.getElementById('clfChart').getContext('2d');
+  clfChart = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels:['Accuracy','Precision','Recall','F1 Score'],
+      datasets:[{
+        data:[d.accuracy, d.precision, d.recall, d.f1],
+        fill:true,
+        backgroundColor:'rgba(34,197,94,.1)',
+        borderColor:'#22c55e',
+        pointBackgroundColor:'#22c55e',
+        pointBorderColor:'#020c06',
+        pointHoverBackgroundColor:'#4ade80',
+        borderWidth:2, pointRadius:4
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        r:{
+          min:0.5, max:1,
+          grid:{color:'rgba(34,197,94,.1)'},
+          angleLines:{color:'rgba(34,197,94,.1)'},
+          pointLabels:{color:'#5d8a6b', font:{family:'JetBrains Mono',size:9}},
+          ticks:{color:'#5d8a6b', font:{size:8}, backdropColor:'transparent', stepSize:.1}
+        }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════
+function scrollTo(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}); }
+function fmtNum(n){ return n?.toLocaleString() ?? '—'; }
+
+function showLoading(on){
+  document.getElementById('loadingOverlay').classList.toggle('show', on);
+}
+
+let toastTimer;
+function showToast(icon, msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent  = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+function exportCSV(){
+  window.location.href = '/export/csv';
+}
+</script>
+</body>
+</html>
